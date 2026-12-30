@@ -1,0 +1,27 @@
+# 微信公众号试卷库 — cover API 定时抓取
+# 每 10 分钟跑一次：用微信读书 /api/mp/cover 拿每个号最新一篇，写 feed/。
+# 凭证 WR_VID / WR_RT 放 env（仓库是私密仓，明文可接受）。
+main:
+  "crontab: */10 * * * *":
+    - name: 公众号 cover 抓取
+      runner:
+        cpus: 1
+      docker:
+        image: python:3.11-slim
+      env:
+        TZ: Asia/Shanghai
+        WR_VID: "375949778"
+        WR_RT: "web@wBJArif2ZQ0D3sikjok_AL"
+      lock:
+        key: weixin-rss-cover
+        wait: true
+        cancel-in-wait: true
+      stages:
+        - name: 抓取 cover 并提交 feed
+          script: |
+            set -e
+            cd /workspace/weixin-rss
+            python3 scripts/fetch_cover.py
+            git add feed/ || true
+            git -c user.name=ci -c user.email=ci@local commit -m "chore: update feed $(date +%F\ %H:%M)" || true
+            git push || true
